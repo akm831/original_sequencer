@@ -11,10 +11,10 @@ struct SoundSettings {
     float pitch = .5F, decay = .35F, tone = .5F;
     float cutoff = .35F, resonance = .55F, envelope = .5F;
     std::uint32_t waveform = 0;
-    bool valid() const noexcept {
+    bool valid(unsigned voice = 0) const noexcept {
         for (float x : {pitch,decay,tone,cutoff,resonance,envelope})
             if (!std::isfinite(x) || x < 0 || x > 1) return false;
-        return waveform <= 1;
+        return waveform <= 1 || (voice == 2 && waveform <= 4);
     }
 };
 
@@ -40,7 +40,9 @@ public:
         target_ = 440 * std::pow(2.0, (static_cast<int>(note)-69)/12.0);
         glide_ = legato ? std::exp(-1.0/(.065*rate_)) : 0;
         const double duration = kind == 0 ? .08 + s.decay*.9 :
-            kind == 1 ? .06 + s.decay*.3 : kind == 2 ? (openHat ? .18+s.decay*.5 : .025+s.decay*.11) : .02;
+            kind == 1 ? (s.waveform == 2 ? .09 + s.decay*.26 :
+                         s.waveform == 3 ? .10 + s.decay*.55 :
+                         s.waveform == 4 ? .025 + s.decay*.12 : .06 + s.decay*.3) : kind == 2 ? (openHat ? .18+s.decay*.5 : .025+s.decay*.11) : .02;
         remaining_ = static_cast<unsigned>(duration * rate_) + (kind == 3 ? gateFrames : 0);
         gate_ = kind == 3 ? gateFrames : 0;
         drumDecay_ = std::exp(-6.0 / std::max(1.0, duration*rate_));
@@ -89,6 +91,28 @@ public:
                 const double freq = 35+settings_.pitch*40 + (65+settings_.tone*100)*std::exp(-elapsed*65);
                 phase_ += freq/rate_; if (phase_>=1) phase_-=1;
                 out = std::sin(tau*phase_) + noise*settings_.tone*.12*std::exp(-elapsed*400);
+            } else if (kind_ == 1 && settings_.waveform >= 2) {
+                const double pitch = settings_.pitch;
+                const double tone = settings_.tone;
+                hp_ += (.10 + tone*.35)*(noise-hp_);
+                const double brightNoise = noise-hp_;
+                if (settings_.waveform == 2) {
+                    // Three close transients followed by a continuous noise tail.
+                    const double spacing = .009 + pitch*.008;
+                    const double burst = std::exp(-elapsed*550)
+                        + (elapsed >= spacing ? std::exp(-(elapsed-spacing)*550) : 0)
+                        + (elapsed >= 2*spacing ? std::exp(-(elapsed-2*spacing)*550) : 0);
+                    out = (brightNoise*.72 + hp_*.28)*(burst + .26);
+                } else {
+                    const bool tom = settings_.waveform == 3;
+                    const double freq = tom ? 65 + pitch*160 + 42*std::exp(-elapsed*70)
+                                            : 475 + pitch*460;
+                    phase_ += freq/rate_; if (phase_>=1) phase_-=1;
+                    hatPhases_[0] += freq*(tom ? 1.59 : 1.83)/rate_;
+                    if (hatPhases_[0]>=1) hatPhases_[0]-=1;
+                    out = .72*std::sin(tau*phase_) + (.14 + tone*.24)*std::sin(tau*hatPhases_[0])
+                        + brightNoise*tone*.25*std::exp(-elapsed*170);
+                }
             } else if (kind_ == 1) {
                 const double freq = 130+settings_.pitch*100;
                 phase_ += freq/rate_; if (phase_>=1) phase_-=1;

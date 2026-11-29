@@ -28,6 +28,18 @@ int main() {
     assert(energy(render(command,48000,96))>energy(low));
     command.accent=false; command.sound.cutoff=0;
     assert(energy(render(command,48000,96))<energy(low));
+    command.voice=2; command.sound=SoundSettings{};
+    auto prior=render(command,48000,96);
+    for(unsigned shape=2;shape<=4;++shape) {
+        command.sound.waveform=shape;
+        const auto percussion=render(command,48000,257);
+        assert(percussion!=prior && energy(percussion)>.01);
+        assert(percussion==render(command,48000,96));
+        for(float sample : percussion) assert(std::isfinite(sample) && std::abs(sample)<=.8F);
+        prior=percussion;
+    }
+    AudioCore wrongVoice; wrongVoice.initialize(48000,512);
+    command.voice=4; assert(!wrongVoice.enqueueCommand(command));
     // Open and closed hat share a choke group. Closed articulation shortens the tail.
     command.voice=3; command.sound=SoundSettings{};
     auto closed=render(command,48000,96); command.openHat=true;

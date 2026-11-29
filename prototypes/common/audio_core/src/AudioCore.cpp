@@ -60,7 +60,7 @@ bool AudioCore::enqueueCommand(const AudioCommand& command) noexcept {
     if ((command.type != AudioCommandType::trigger && command.type != AudioCommandType::sequenceStep)
         || (command.sequenceGeneration != 0 && command.sequenceStep > 16)
         || command.voice > 4 || command.sequencePattern > 3
-        || !command.sound.valid() || command.note < 24 || command.note > 84 || command.gateFrames > 192000
+        || !command.sound.valid(command.voice) || command.note < 24 || command.note > 84 || command.gateFrames > 192000
         || !std::isfinite(command.value)
         || command.value < 0.0F || command.value > 1.0F) return false;
     return commandQueue_.tryPush(command);
