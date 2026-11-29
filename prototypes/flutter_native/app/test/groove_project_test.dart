@@ -6,6 +6,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 void main() {
+  test('pattern copy preserves sound and steps without linking subsequent edits', () {
+    final notes = GrooveTrack.defaultNotes.toList()..[3] = 51;
+    final bass = GrooveTrack(15, 4, .7, true,
+      sound: const GrooveSound(waveform: 1, cutoff: .7), notes: notes, flags: 4);
+    final original = GrooveProject.initial().edit(0, 3, bass);
+    final copied = GrooveProject.decode(original.copyPattern(0, 2).encode());
+    for (var track = 0; track < 4; track++) {
+      expect(copied.patterns[2][track].toJson(), original.patterns[0][track].toJson());
+    }
+    expect(copied.selectedPattern, original.selectedPattern);
+    final edited = copied.edit(2, 3, const GrooveTrack(1, 0, .5, false));
+    expect(edited.patterns[0][3].toJson(), bass.toJson());
+    expect(edited.patterns[2][3].mask, 1);
+  });
+
   test('all banks, accents, mute, level and tempo survive a save round trip', () {
     final original = GrooveProject.initial();
     final edited = original.copy(bpm: 173, selectedPattern: 3)
