@@ -63,6 +63,12 @@ class GrooveProject {
   ]));
   GrooveProject copy({double? bpm, int? selectedPattern}) => GrooveProject(
     bpm ?? this.bpm, selectedPattern ?? this.selectedPattern, patterns);
+  GrooveProject copyPattern(int source, int destination) {
+    final next = patterns.toList();
+    next[destination] = patterns[source];
+    return GrooveProject(bpm, selectedPattern, next);
+  }
+
   GrooveProject edit(int pattern, int track, GrooveTrack data) {
     final next = patterns.map((p) => p.toList()).toList();
     next[pattern][track] = data;

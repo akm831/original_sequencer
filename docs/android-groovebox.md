@@ -43,3 +43,9 @@ PlayはAudio Focus取得後に開始。通話や他アプリへFocusを譲ると
 ## Projectファイル
 
 右上メニューからJSON Export / Import。ImportはReviewと旧内部保存Backup後に反映。読めない旧Schemaも元Raw JSONをExport可能。旧APKからの署名変更時は[android-update-backup.md](android-update-backup.md)を参照して、保存内容を退避してから移行する。
+
+### パターンの複製（0.0.6+6）
+
+右上のプロジェクトメニューで「パターンを複製」を選び、上書き先を指定する。
+現在編集中のパターンから4トラックのステップ、音色、音量、ミュートをコピーする。
+確定すると再生を停止し、コピー元を表示したまま変更を自動保存する。共通BPMと保存形式は変わらない。

@@ -168,6 +168,55 @@ class _PrototypeScreenState extends State<PrototypeScreen>
     }
   }
 
+  Future<void> _copyPattern() async {
+    final source = _editingPattern;
+    String label(int index) => String.fromCharCode(65 + index);
+    final destination = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('パターン ${label(source)} を複製'),
+        content: const Text('選んだパターンのステップ・音色・音量を上書きします。再生中の場合は停止します。'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('キャンセル')),
+          for (var index = 0; index < 4; index++)
+            if (index != source)
+              TextButton(
+                onPressed: () => Navigator.pop(context, index),
+                child: Text('${label(index)} に上書き'),
+              ),
+        ],
+      ),
+    );
+    if (!mounted || destination == null || _saveBlocked) return;
+    // Invalidate an outstanding audio-focus request before writing the bank.
+    ++_playRequest;
+    _testFocusTimer?.cancel();
+    if (!_control((bridge) => bridge.setPlaying(false))) return;
+    unawaited(_focus.cancel());
+    final next = _project.copyPattern(source, destination);
+    if (!_control((bridge) {
+      for (var track = 0; track < 4; track++) {
+        if (!_sendTrack(bridge, destination, track, next.patterns[destination][track])) {
+          for (var previous = 0; previous < track; previous++) {
+            if (!_sendTrack(bridge, destination, previous, _project.patterns[destination][previous])) {
+              throw StateError('Could not restore the destination pattern.');
+            }
+          }
+          return false;
+        }
+      }
+      return true;
+    })) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('パターンを複製できませんでした。')));
+      return;
+    }
+    setState(() => _project = next);
+    _scheduleSave();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${label(source)} を ${label(destination)} に複製しました。')));
+  }
+
   void _editTrack(GrooveTrack data) {
     final bridge = _bridge;
     if (bridge == null) return;
@@ -427,8 +476,12 @@ class _PrototypeScreenState extends State<PrototypeScreen>
             builder: (_) => DiagnosticsScreen(status: _audioStatus, onTest: _trigger),
           )),
         ), PopupMenuButton<String>(tooltip:'プロジェクト',enabled:!_loading,onSelected:(value) {
-          if(value=='export') _exportProject(); else _importProject();
+          if (value == 'export') _exportProject();
+          if (value == 'import') _importProject();
+          if (value == 'copy') _copyPattern();
         },itemBuilder:(_)=>[
+          PopupMenuItem(value: 'copy', enabled: ready && !_saveBlocked,
+            child: const Text('パターンを複製')),
           const PopupMenuItem(value:'export',child:Text('ファイルへ書き出す')),
           PopupMenuItem(value:'import',enabled:ready,child:const Text('ファイルから読み込む')),
         ])],
