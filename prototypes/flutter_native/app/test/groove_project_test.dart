@@ -6,6 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 void main() {
+  test('new percussion saves as schema three and stays on the percussion track', () {
+    final project = GrooveProject.initial();
+    final clap = project.patterns[0][1].copy(sound: const GrooveSound(waveform: 2));
+    final saved = project.edit(0, 1, clap).encode();
+    expect(jsonDecode(saved)['schemaVersion'], 3);
+    expect(GrooveProject.decode(saved).patterns[0][1].sound.waveform, 2);
+    final misrouted = jsonDecode(saved);
+    misrouted['patterns'][0][3]['sound']['waveform'] = 2;
+    expect(() => GrooveProject.decode(jsonEncode(misrouted)), throwsFormatException);
+  });
+
   test('pattern copy preserves sound and steps without linking subsequent edits', () {
     final notes = GrooveTrack.defaultNotes.toList()..[3] = 51;
     final bass = GrooveTrack(15, 4, .7, true,
@@ -32,7 +43,7 @@ void main() {
   });
   test('unsupported and malformed saves are rejected rather than partially loaded', () {
     for (final mutate in <void Function(Map<String, dynamic>)>[
-      (m) => m['schemaVersion'] = 3,
+      (m) => m['schemaVersion'] = 4,
       (m) => m['ppqn'] = 24,
       (m) => m['bpm'] = 0,
       (m) => m['selectedPattern'] = 4,

@@ -12,7 +12,7 @@ class GrooveSound {
       envelope: envelope ?? this.envelope, waveform: waveform ?? this.waveform);
   Map<String, Object> toJson() => {'pitch': pitch, 'decay': decay, 'tone': tone,
     'cutoff': cutoff, 'resonance': resonance, 'envelope': envelope, 'waveform': waveform};
-  factory GrooveSound.decode(dynamic data) {
+  factory GrooveSound.decode(dynamic data, {int maxWaveform = 1}) {
     if (data is! Map) throw const FormatException('Missing sound');
     final values = <double>[];
     for (final key in ['pitch', 'decay', 'tone', 'cutoff', 'resonance', 'envelope']) {
@@ -23,7 +23,7 @@ class GrooveSound {
       values.add(value.toDouble());
     }
     final wave = data['waveform'];
-    if (wave is! int || wave < 0 || wave > 1) throw const FormatException('Invalid waveform');
+    if (wave is! int || wave < 0 || wave > maxWaveform) throw const FormatException('Invalid waveform');
     return GrooveSound(pitch: values[0], decay: values[1], tone: values[2],
       cutoff: values[3], resonance: values[4], envelope: values[5], waveform: wave);
   }
@@ -74,12 +74,12 @@ class GrooveProject {
     next[pattern][track] = data;
     return GrooveProject(bpm, selectedPattern, next);
   }
-  String encode() => jsonEncode({'schemaVersion': 2, 'kind': 'android-groovebox', 'ppqn': 960,
+  String encode() => jsonEncode({'schemaVersion': patterns.any((p) => p[1].sound.waveform >= 2) ? 3 : 2, 'kind': 'android-groovebox', 'ppqn': 960,
     'bpm': bpm, 'selectedPattern': selectedPattern, 'engines': engines,
     'patterns': patterns.map((p) => p.map((t) => t.toJson()).toList()).toList()});
   factory GrooveProject.decode(String source) {
     final data = jsonDecode(source);
-    if (data is! Map || data['schemaVersion'] is! int || ![1,2].contains(data['schemaVersion']) || data['kind'] != 'android-groovebox' || data['ppqn'] != 960) {
+    if (data is! Map || data['schemaVersion'] is! int || ![1,2,3].contains(data['schemaVersion']) || data['kind'] != 'android-groovebox' || data['ppqn'] != 960) {
       throw const FormatException('Unsupported project schema');
     }
     final version = data['schemaVersion'];
@@ -102,7 +102,8 @@ class GrooveProject {
             level is! num || !level.isFinite || level < 0 || level > 1 || muted is! bool) {
           throw const FormatException('Invalid track values');
         }
-        final sound = version == 1 ? const GrooveSound() : GrooveSound.decode(t['sound']);
+        final sound = version == 1 ? const GrooveSound() : GrooveSound.decode(t['sound'],
+          maxWaveform: version == 3 && tracks.length == 1 ? 4 : 1);
         final notes = version == 1 ? GrooveTrack.defaultNotes : t['notes'];
         final flags = version == 1 ? 0 : t['flags'];
         if (notes is! List || notes.length != 16 || notes.any((n) => n is! int || n < 24 || n > 84) ||

@@ -255,6 +255,20 @@ class _PrototypeScreenState extends State<PrototypeScreen>
                 parameter('レゾナンス',data.sound.resonance,(v)=>data.sound.copy(resonance:v)),
                 parameter('エンベロープ',data.sound.envelope,(v)=>data.sound.copy(envelope:v)),
               ] else ...[
+                if (track == 1)
+                  DropdownButtonFormField<int>(
+                    initialValue: data.sound.waveform < 2 ? 0 : data.sound.waveform,
+                    decoration: const InputDecoration(labelText: '打楽器の種類'),
+                    items: const [
+                      DropdownMenuItem(value: 0, child: Text('スネア')),
+                      DropdownMenuItem(value: 2, child: Text('クラップ')),
+                      DropdownMenuItem(value: 3, child: Text('タム')),
+                      DropdownMenuItem(value: 4, child: Text('リム')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) change(data.copy(sound: data.sound.copy(waveform: value)));
+                    },
+                  ),
                 parameter('ピッチ',data.sound.pitch,(v)=>data.sound.copy(pitch:v)),
                 parameter('トーン',data.sound.tone,(v)=>data.sound.copy(tone:v)),
               ],

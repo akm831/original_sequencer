@@ -16,6 +16,8 @@
 
 - Version 0.0.5+5: 一括Track更新、Stop Fade / Retrigger smoothing、密な音源Stress Test、文字拡大Grid、Play Bank整合、保存Read上限、Audio Focus / 非同期Grant取消を追加。公開テスト用署名の固定と証明書検査、JSON Import / Export、読めない保存のRaw Exportを追加。Run `37135809703`でC++ tests 9本 / Flutter tests 24本 / analyze / ARM64 APK / FFI Export / 固定証明書検査すべて成功。Artifact `11278663199`（2026-10-18 JSTまで）、PR #8をmain `5a5437c`へ統合済み。懸念点の台帳はdocs/android-audio-review.md、初回署名移行はdocs/android-update-backup.md。
 
+- Version 0.0.7+7: 第2トラックにスネア／クラップ／タム／リムの選択を追加。新音色の保存は形式3、形式1・2の読み込みを維持。
+
 ## Important Decisions
 
 Audio Callbackにallocation / lock / File I/Oを持ち込まない。Core Musical LogicにAndroid APIを持ち込まない。今回の4音源と4×16 Bank Formatは最小演奏Sliceで、製品版約8 Tracks / Engine選択 / Portable Project Formatとは区別する。詳細はdocs/decisions.mdの2026-10-03 Android優先判断。
